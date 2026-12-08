@@ -4,7 +4,7 @@
 // Writes the formula text to <MAKEFUN_OUTPUT_DIR>/entry.txt (default /output).
 // Node 22 stdlib only, no network, deterministic: every run writes the same file.
 
-import { chmodSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The formula: 579 characters, inside the grader gate of 1-600 UTF-8 chars.
@@ -33,7 +33,19 @@ function main(): void {
     throw new Error(`formula must be 1-600 chars, got ${chars}`);
   }
 
+  // A stray carriage return or trailing space would silently change the
+  // graded text, so refuse it instead of writing a subtly wrong entry.
+  if (FORMULA.includes("\r") || FORMULA.split("\n").some((line) => line !== line.trimEnd())) {
+    throw new Error("formula must not contain CR or trailing whitespace");
+  }
+
   const text = FORMULA + "\n";
+
+  // A fresh MAKEFUN_OUTPUT_DIR may not exist yet (e.g. a clean run in a new
+  // container): create it when missing. An existing directory is left
+  // completely untouched — never removed, renamed, recreated or chmodded,
+  // because the grader owns the mount point.
+  mkdirSync(outDir, { recursive: true });
 
   // A stale read-only entry.txt from an earlier run must not block the write:
   // unlink it first, then write fresh. The output directory itself is never

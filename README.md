@@ -22,7 +22,17 @@ A daily loop a quantitative research desk could run tomorrow, in order:
 node main.ts
 ```
 
-It reads `MAKEFUN_OUTPUT_DIR` (default `/output`) and writes `entry.txt` there: the formula text, LF-terminated, mode 0644. Node 22 standard library only, no network, deterministic — every run produces the same file. If a previous run left a read-only `entry.txt` behind, it is unlinked first and rewritten; the output directory itself is never chmodded. The program reads the file back and exits non-zero unless it holds exactly the formula.
+It reads `MAKEFUN_OUTPUT_DIR` (default `/output`) and writes `entry.txt` there: the formula text, LF-terminated, mode 0644. Node 22 standard library only, no network, deterministic — every run produces the same file. If a previous run left a read-only `entry.txt` behind, it is unlinked first and rewritten; the output directory itself is never chmodded. If the output directory does not exist yet it is created; an existing one is left untouched. The program reads the file back and exits non-zero unless it holds exactly the formula, and it refuses to write a formula containing a carriage return or trailing whitespace, since either would silently change the graded text.
+
+## Verify it
+
+```sh
+MAKEFUN_OUTPUT_DIR=/tmp/solana-out node main.ts
+wc -m /tmp/solana-out/entry.txt   # 580: the 579-character formula plus one LF
+stat -c %a /tmp/solana-out/entry.txt   # 644
+```
+
+A missing output directory is created on the fly, so the check above works from a clean `/tmp` without any setup.
 
 ---
 
